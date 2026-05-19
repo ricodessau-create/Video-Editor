@@ -30,17 +30,14 @@ def main():
     QApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
-
     app = QApplication(sys.argv)
     app.setApplicationName("VectorCut Studio")
-    app.setApplicationVersion("1.0.0")
+    app.setApplicationVersion("2.0.0")
     app.setOrganizationName("VectorCut")
     app.setStyle("Fusion")
     app.setPalette(dark_palette(app))
-
     window = MainWindow()
     window.show()
-
     sys.exit(app.exec())
 
 
