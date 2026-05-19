@@ -28,7 +28,6 @@ class VideoPlayerWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
-
         self.video_widget = QVideoWidget()
         self.video_widget.setMinimumHeight(280)
         self.video_widget.setSizePolicy(
@@ -36,40 +35,31 @@ class VideoPlayerWidget(QWidget):
         )
         self.video_widget.setStyleSheet("background-color: #000;")
         layout.addWidget(self.video_widget)
-
         self.seek_slider = QSlider(Qt.Orientation.Horizontal)
         self.seek_slider.setRange(0, 0)
         self.seek_slider.sliderMoved.connect(self._on_seek_moved)
         layout.addWidget(self.seek_slider)
-
         controls = QHBoxLayout()
         controls.setSpacing(6)
-
         self.play_btn = QPushButton("▶")
         self.play_btn.setFixedSize(36, 32)
         self.play_btn.clicked.connect(self.toggle_play)
         controls.addWidget(self.play_btn)
-
         stop_btn = QPushButton("⏹")
         stop_btn.setFixedSize(36, 32)
         stop_btn.clicked.connect(self.stop)
         controls.addWidget(stop_btn)
-
         controls.addSpacing(10)
         controls.addWidget(QLabel("🔊"))
-
         self.vol_slider = QSlider(Qt.Orientation.Horizontal)
         self.vol_slider.setRange(0, 100)
         self.vol_slider.setValue(80)
         self.vol_slider.valueChanged.connect(self._on_volume_changed)
         controls.addWidget(self.vol_slider)
-
         controls.addStretch()
-
         self.time_label = QLabel("00:00 / 00:00")
         self.time_label.setFont(QFont("Arial", 9))
         controls.addWidget(self.time_label)
-
         layout.addLayout(controls)
 
     def _setup_player(self):
@@ -77,11 +67,9 @@ class VideoPlayerWidget(QWidget):
         self.audio_output = QAudioOutput(self)
         self.player.setAudioOutput(self.audio_output)
         self.player.setVideoOutput(self.video_widget)
-
         self.player.positionChanged.connect(self._on_position_changed)
         self.player.durationChanged.connect(self._on_duration_changed)
         self.player.playbackStateChanged.connect(self._on_state_changed)
-
         self.audio_output.setVolume(0.8)
 
     def load_video(self, path: str):
@@ -122,7 +110,7 @@ class VideoPlayerWidget(QWidget):
         self._update_time_label(self.player.position(), dur)
 
     def _on_state_changed(self, state):
-        if state == QMediaPlayer.PlaybackState.PlayingState:
+        if state == QMediaPlayer.PlaybackState.PlayingState.PlayingState:
             self.play_btn.setText("⏸")
         else:
             self.play_btn.setText("▶")
