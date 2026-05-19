@@ -1,7 +1,15 @@
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QGroupBox, QLabel, QComboBox, QLineEdit,
-    QPushButton, QFileDialog, QDoubleSpinBox,
+    QDialog,
+    QVBoxLayout,
+    QHBoxLayout,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QComboBox,
+    QLineEdit,
+    QPushButton,
+    QFileDialog,
+    QDoubleSpinBox,
 )
 from PyQt6.QtCore import Qt
 
@@ -11,10 +19,9 @@ QUALITY_MAP = {0: "hoch", 1: "mittel", 2: "niedrig"}
 
 
 class ExportDialog(QDialog):
-    def __init__(self, parent, input_path: str, cut_points: list[int]):
+    def __init__(self, parent, input_path: str):
         super().__init__(parent)
         self.input_path = input_path
-        self.cut_points = cut_points
         self.setWindowTitle("Video exportieren")
         self.setMinimumWidth(520)
         self.setModal(True)
@@ -23,7 +30,6 @@ class ExportDialog(QDialog):
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-
         grp_out = QGroupBox("Ausgabedatei")
         row = QHBoxLayout(grp_out)
         self.output_edit = QLineEdit()
@@ -33,14 +39,11 @@ class ExportDialog(QDialog):
         btn_browse.clicked.connect(self._browse)
         row.addWidget(btn_browse)
         layout.addWidget(grp_out)
-
         grp_fmt = QGroupBox("Formateinstellungen")
         form = QFormLayout(grp_fmt)
-
         self.format_combo = QComboBox()
         self.format_combo.addItems(["MP4 (H.264)", "MKV (H.264)", "AVI", "WebM (VP9)"])
         form.addRow("Format:", self.format_combo)
-
         self.quality_combo = QComboBox()
         self.quality_combo.addItems(
             [
@@ -51,36 +54,25 @@ class ExportDialog(QDialog):
         )
         self.quality_combo.setCurrentIndex(1)
         form.addRow("Qualität:", self.quality_combo)
-
         layout.addWidget(grp_fmt)
-
         grp_time = QGroupBox("Zeitbereich (optional — leer lassen für gesamtes Video)")
         tform = QFormLayout(grp_time)
-
         self.start_spin = QDoubleSpinBox()
         self.start_spin.setRange(0, 999_999)
         self.start_spin.setSuffix(" s")
         self.start_spin.setDecimals(2)
         tform.addRow("Startzeit:", self.start_spin)
-
         self.end_spin = QDoubleSpinBox()
         self.end_spin.setRange(0, 999_999)
         self.end_spin.setSuffix(" s")
         self.end_spin.setDecimals(2)
         tform.addRow("Endzeit:", self.end_spin)
-
-        if self.cut_points:
-            erste = self.cut_points[0] / 1000
-            self.end_spin.setValue(erste)
-
         layout.addWidget(grp_time)
-
         btn_row = QHBoxLayout()
         btn_row.addStretch()
         abbrechen = QPushButton("Abbrechen")
         abbrechen.clicked.connect(self.reject)
         btn_row.addWidget(abbrechen)
-
         export_btn = QPushButton("  Exportieren  ")
         export_btn.setDefault(True)
         export_btn.setStyleSheet(
