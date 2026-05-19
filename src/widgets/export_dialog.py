@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 
 
-FORMAT_EXT  = {0: "mp4", 1: "mkv", 2: "avi", 3: "webm"}
+FORMAT_EXT = {0: "mp4", 1: "mkv", 2: "avi", 3: "webm"}
 QUALITY_MAP = {0: "hoch", 1: "mittel", 2: "niedrig"}
 
 
@@ -24,7 +24,6 @@ class ExportDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        # Ausgabedatei ---------------------------------------------------
         grp_out = QGroupBox("Ausgabedatei")
         row = QHBoxLayout(grp_out)
         self.output_edit = QLineEdit()
@@ -35,7 +34,6 @@ class ExportDialog(QDialog):
         row.addWidget(btn_browse)
         layout.addWidget(grp_out)
 
-        # Format & Qualität ----------------------------------------------
         grp_fmt = QGroupBox("Formateinstellungen")
         form = QFormLayout(grp_fmt)
 
@@ -44,17 +42,18 @@ class ExportDialog(QDialog):
         form.addRow("Format:", self.format_combo)
 
         self.quality_combo = QComboBox()
-        self.quality_combo.addItems([
-            "Hoch   (große Datei, beste Qualität)",
-            "Mittel (empfohlen)",
-            "Niedrig (kleine Datei)",
-        ])
+        self.quality_combo.addItems(
+            [
+                "Hoch   (große Datei, beste Qualität)",
+                "Mittel (empfohlen)",
+                "Niedrig (kleine Datei)",
+            ]
+        )
         self.quality_combo.setCurrentIndex(1)
         form.addRow("Qualität:", self.quality_combo)
 
         layout.addWidget(grp_fmt)
 
-        # Zeitbereich (optional) ----------------------------------------
         grp_time = QGroupBox("Zeitbereich (optional — leer lassen für gesamtes Video)")
         tform = QFormLayout(grp_time)
 
@@ -76,7 +75,6 @@ class ExportDialog(QDialog):
 
         layout.addWidget(grp_time)
 
-        # Buttons --------------------------------------------------------
         btn_row = QHBoxLayout()
         btn_row.addStretch()
         abbrechen = QPushButton("Abbrechen")
@@ -96,19 +94,21 @@ class ExportDialog(QDialog):
     def _browse(self):
         ext = FORMAT_EXT.get(self.format_combo.currentIndex(), "mp4")
         path, _ = QFileDialog.getSaveFileName(
-            self, "Speicherort wählen", f"export.{ext}",
-            f"Videodatei (*.{ext});;Alle Dateien (*)"
+            self,
+            "Speicherort wählen",
+            f"export.{ext}",
+            f"Videodatei (*.{ext});;Alle Dateien (*)",
         )
         if path:
             self.output_edit.setText(path)
 
     def get_settings(self) -> dict:
         start = self.start_spin.value() or None
-        end   = self.end_spin.value()   or None
+        end = self.end_spin.value() or None
         return {
             "output_path": self.output_edit.text().strip(),
-            "format":      FORMAT_EXT.get(self.format_combo.currentIndex(), "mp4"),
-            "quality":     QUALITY_MAP.get(self.quality_combo.currentIndex(), "mittel"),
-            "start_time":  start,
-            "end_time":    end,
+            "format": FORMAT_EXT.get(self.format_combo.currentIndex(), "mp4"),
+            "quality": QUALITY_MAP.get(self.quality_combo.currentIndex(), "mittel"),
+            "start_time": start,
+            "end_time": end,
         }
