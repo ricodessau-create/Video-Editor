@@ -16,11 +16,11 @@ from core.video_processor import VideoProcessor
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Video Editor")
+        self.setWindowTitle("VectorCut Studio")
         self.setMinimumSize(1200, 720)
         self.resize(1440, 860)
 
-        self.processor   = VideoProcessor()
+        self.processor = VideoProcessor()
         self.current_file = None
 
         self._setup_ui()
@@ -29,9 +29,6 @@ class MainWindow(QMainWindow):
         self._connect_signals()
         self.statusBar().showMessage("Bereit — Datei öffnen um zu beginnen.")
 
-    # ------------------------------------------------------------------ #
-    #  UI-Aufbau
-    # ------------------------------------------------------------------ #
     def _setup_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
@@ -41,7 +38,6 @@ class MainWindow(QMainWindow):
 
         splitter = QSplitter(Qt.Orientation.Vertical)
 
-        # Oberer Bereich: Player + Eigenschaften
         upper = QWidget()
         upper_layout = QHBoxLayout(upper)
         upper_layout.setContentsMargins(6, 6, 6, 6)
@@ -54,7 +50,6 @@ class MainWindow(QMainWindow):
 
         splitter.addWidget(upper)
 
-        # Unterer Bereich: Timeline
         self.timeline = TimelineWidget()
         splitter.addWidget(self.timeline)
         splitter.setSizes([560, 200])
@@ -80,29 +75,27 @@ class MainWindow(QMainWindow):
         layout.addStretch()
         return panel
 
-    # ------------------------------------------------------------------ #
-    #  Menü
-    # ------------------------------------------------------------------ #
     def _setup_menu(self):
         bar = self.menuBar()
 
-        # Datei
         datei = bar.addMenu("Datei")
-        self._action(datei, "Öffnen …",     QKeySequence.StandardKey.Open,  self.video_oeffnen)
+        self._action(datei, "Öffnen …", QKeySequence.StandardKey.Open, self.video_oeffnen)
         datei.addSeparator()
         self._action(datei, "Exportieren …", "Ctrl+E", self.exportieren)
         datei.addSeparator()
-        self._action(datei, "Beenden",       QKeySequence.StandardKey.Quit,  self.close)
+        self._action(datei, "Beenden", QKeySequence.StandardKey.Quit, self.close)
 
-        # Bearbeiten
         bearbeiten = bar.addMenu("Bearbeiten")
         self._action(bearbeiten, "Schnittmarke setzen", "Ctrl+K", self.video_schneiden)
-        self._action(bearbeiten, "Alle Marken löschen", "Ctrl+Shift+K",
-                     lambda: (self.timeline.clear_cuts(), self.statusBar().showMessage("Alle Schnittmarken gelöscht.")))
+        self._action(
+            bearbeiten,
+            "Alle Marken löschen",
+            "Ctrl+Shift+K",
+            lambda: (self.timeline.clear_cuts(), self.statusBar().showMessage("Alle Schnittmarken gelöscht.")),
+        )
 
-        # Hilfe
         hilfe = bar.addMenu("Hilfe")
-        self._action(hilfe, "Über Video Editor", None, self._zeige_ueber)
+        self._action(hilfe, "Über VectorCut Studio", None, self._zeige_ueber)
 
     def _action(self, menu, name, shortcut, slot):
         act = QAction(name, self)
@@ -111,9 +104,6 @@ class MainWindow(QMainWindow):
         act.triggered.connect(slot)
         menu.addAction(act)
 
-    # ------------------------------------------------------------------ #
-    #  Toolbar
-    # ------------------------------------------------------------------ #
     def _setup_toolbar(self):
         tb = self.addToolBar("Werkzeuge")
         tb.setMovable(False)
@@ -121,31 +111,27 @@ class MainWindow(QMainWindow):
         tb.setStyleSheet("QToolBar { spacing: 4px; padding: 2px; }")
 
         for label, slot in [
-            ("📂  Öffnen",        self.video_oeffnen),
-            ("✂  Schneiden",      self.video_schneiden),
-            ("💾  Exportieren",   self.exportieren),
+            ("📂  Öffnen", self.video_oeffnen),
+            ("✂  Schneiden", self.video_schneiden),
+            ("💾  Exportieren", self.exportieren),
         ]:
             act = QAction(label, self)
             act.triggered.connect(slot)
             tb.addAction(act)
             tb.addSeparator()
 
-    # ------------------------------------------------------------------ #
-    #  Signalverbindungen
-    # ------------------------------------------------------------------ #
     def _connect_signals(self):
         self.video_player.position_changed.connect(self.timeline.set_playhead)
         self.video_player.duration_changed.connect(self.timeline.set_duration)
         self.timeline.seek_requested.connect(self.video_player.seek)
         self.timeline.cut_requested.connect(self._marke_setzen)
 
-    # ------------------------------------------------------------------ #
-    #  Aktionen
-    # ------------------------------------------------------------------ #
     def video_oeffnen(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Video öffnen", "",
-            "Videodateien (*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm);;Alle Dateien (*)"
+            self,
+            "Video öffnen",
+            "",
+            "Videodateien (*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm);;Alle Dateien (*)",
         )
         if not path:
             return
@@ -207,13 +193,19 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Erfolg", f"Export abgeschlossen:\n{cfg['output_path']}")
             self.statusBar().showMessage("Export erfolgreich abgeschlossen.")
         else:
-            QMessageBox.critical(self, "Fehler",
-                "Export fehlgeschlagen.\nBitte sicherstellen, dass FFmpeg installiert ist.")
+            QMessageBox.critical(
+                self,
+                "Fehler",
+                "Export fehlgeschlagen.\nBitte sicherstellen, dass FFmpeg installiert ist.",
+            )
             self.statusBar().showMessage("Export fehlgeschlagen.")
 
     def _zeige_ueber(self):
-        QMessageBox.about(self, "Über Video Editor",
-            "<b>Video Editor v1.0.0</b><br><br>"
+        QMessageBox.about(
+            self,
+            "Über VectorCut Studio",
+            "<b>VectorCut Studio v1.0.0</b><br><br>"
             "Einfacher Video-Editor für Windows.<br>"
             "Entwickelt mit Python 3 und PyQt6.<br><br>"
-            "Videoverarbeitung: FFmpeg")
+            "Videoverarbeitung: FFmpeg",
+        )
