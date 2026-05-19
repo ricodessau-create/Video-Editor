@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vectorcut-studio"
+version = "2.0.0"
+description = "Video-Editor für Windows mit PyQt6 und FFmpeg"
+authors = [{ name = "Ricardo" }]
+requires-python = ">=3.11"
+dependencies = [
+    "PyQt6>=6.6.0",
+    "PyQt6-Qt6>=6.6.0",
+    "PyQt6-Qt6-Multimedia>=6.6.0",
+    "PyQt6-Multimedia>=6.6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/DEIN-NUTZERNAME/Video-Editor"
