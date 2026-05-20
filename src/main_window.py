@@ -14,6 +14,7 @@ from PyQt6.QtGui import QAction, QKeySequence, QIcon
 
 from core.models import TimelineModel, TrackType
 from core.video_processor import VideoProcessor
+from widgets.header_widget import HeaderWidget
 from widgets.media_pool_widget import MediaPoolWidget
 from widgets.video_player import VideoPlayerWidget
 from widgets.inspector_widget import InspectorWidget
@@ -52,6 +53,9 @@ class MainWindow(QMainWindow):
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
+
+        # Header banner
+        root.addWidget(HeaderWidget())
 
         v_split = QSplitter(Qt.Orientation.Vertical)
 
@@ -97,17 +101,17 @@ class MainWindow(QMainWindow):
         bar = self.menuBar()
 
         datei = bar.addMenu("Datei")
-        self._act(datei, "Öffnen …",           QKeySequence.StandardKey.Open, self._open)
+        self._act(datei, "Oeffnen ...",           QKeySequence.StandardKey.Open, self._open)
         datei.addSeparator()
-        self._act(datei, "Exportieren …",       "Ctrl+E",                      self._export)
+        self._act(datei, "Exportieren ...",        "Ctrl+E",                      self._export)
         datei.addSeparator()
-        self._act(datei, "Beenden",              QKeySequence.StandardKey.Quit, self.close)
+        self._act(datei, "Beenden",                QKeySequence.StandardKey.Quit, self.close)
 
         edit = bar.addMenu("Bearbeiten")
-        self._act(edit,  "Timeline zurücksetzen", "Ctrl+Shift+N", self._reset_timeline)
+        self._act(edit,  "Timeline zuruecksetzen", "Ctrl+Shift+N", self._reset_timeline)
 
         hilfe = bar.addMenu("Hilfe")
-        self._act(hilfe, "Über VectorCut Studio", None, self._about)
+        self._act(hilfe, "Ueber VectorCut Studio", None, self._about)
 
     def _act(self, menu, label: str, shortcut, slot):
         a = QAction(label, self)
@@ -124,8 +128,8 @@ class MainWindow(QMainWindow):
         tb.setMovable(False)
         tb.setStyleSheet("QToolBar { spacing: 4px; padding: 2px; }")
         for label, slot in [
-            ("📂  Öffnen",      self._open),
-            ("💾  Exportieren", self._export),
+            ("Oeffnen",      self._open),
+            ("Exportieren",  self._export),
         ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
@@ -176,11 +180,11 @@ class MainWindow(QMainWindow):
             self._info_label.setText(
                 f"<b>{os.path.basename(path)}</b><br>"
                 f"Dauer: {info.get('duration', '?')}  |  "
-                f"{info.get('width', '?')}×{info.get('height', '?')}  |  "
+                f"{info.get('width', '?')}x{info.get('height', '?')}  |  "
                 f"Codec: {info.get('codec', '?')}  |  "
                 f"FPS: {info.get('fps', '?')}<br>"
                 f"Format: {info.get('format', '?')}  |  "
-                f"Größe: {info.get('size', '?')}"
+                f"Groesse: {info.get('size', '?')}"
             )
         else:
             self._info_label.setText(os.path.basename(path))
@@ -191,7 +195,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def _open(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Video öffnen", "",
+            self, "Video oeffnen", "",
             "Videodateien (*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm)"
             ";;Alle Dateien (*)"
         )
@@ -217,7 +221,7 @@ class MainWindow(QMainWindow):
         self._timeline.set_timeline(self._timeline_model)
         self._inspector.set_clip(None)
         self._timeline.update()
-        self.statusBar().showMessage("Timeline zurückgesetzt.")
+        self.statusBar().showMessage("Timeline zurueckgesetzt.")
 
     def _export(self):
         if not self._current_file:
@@ -230,7 +234,7 @@ class MainWindow(QMainWindow):
         if not cfg["output_path"]:
             QMessageBox.warning(self, "Fehlender Pfad", "Bitte einen Ausgabepfad angeben.")
             return
-        self.statusBar().showMessage("Exportiere …")
+        self.statusBar().showMessage("Exportiere ...")
         ok = self._processor.export(
             self._current_file,
             cfg["output_path"],
@@ -257,9 +261,9 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(
-            self, "Über VectorCut Studio",
+            self, "Ueber VectorCut Studio",
             "<b>VectorCut Studio v1.0.0</b><br><br>"
-            "Multi-Track Video-Editor für Windows.<br>"
-            "Transitions · Effekte · FFmpeg-Export<br><br>"
+            "Multi-Track Video-Editor fuer Windows.<br>"
+            "Transitions - Effekte - FFmpeg-Export<br><br>"
             "Engine: FFmpeg"
         )
