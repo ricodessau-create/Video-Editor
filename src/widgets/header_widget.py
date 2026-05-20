@@ -1,44 +1,53 @@
-"""
-Header banner shown at the top of the main window.
-Displays assets/header.png scaled to full width.
-Falls back to a styled text label if the file is missing.
-"""
 import builtins
 import os
 
-from PyQt6.QtWidgets import QLabel, QSizePolicy
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtWidgets import QWidget, QHBoxLayout, QLabel, QSizePolicy
+from PyQt6.QtGui import QPixmap, QFont, QPainter, QLinearGradient, QColor
 from PyQt6.QtCore import Qt
 
 
-class HeaderWidget(QLabel):
-    _HEADER_HEIGHT = 80  # Display height in px — original 1983x793 is scaled down
+class HeaderWidget(QWidget):
+    HEIGHT = 48
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedHeight(self._HEADER_HEIGHT)
+        self.setFixedHeight(self.HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setStyleSheet("background-color: #1a1a2e;")
-        self._load()
+        self._build_ui()
 
-    def _load(self):
+    def _build_ui(self):
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(12)
+
         path = builtins.resource_path("assets/header.png")
-        if not os.path.exists(path):
-            # Graceful fallback — app still works without the image
-            self.setText("VectorCut Studio")
-            self.setStyleSheet(
-                "background-color: #1a1a2e;"
-                "color: #2a82da;"
-                "font-size: 22px;"
-                "font-weight: bold;"
-                "letter-spacing: 3px;"
+        if os.path.exists(path):
+            pix_label = QLabel()
+            pix = QPixmap(path).scaledToHeight(
+                36, Qt.TransformationMode.SmoothTransformation
             )
-            return
-        pix = QPixmap(path)
-        self.setPixmap(
-            pix.scaledToHeight(
-                self._HEADER_HEIGHT,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-        )
+            pix_label.setPixmap(pix)
+            pix_label.setFixedWidth(pix.width())
+            layout.addWidget(pix_label)
+        else:
+            logo = QLabel("✂ VectorCut Studio")
+            logo.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+            logo.setStyleSheet("color: #4da6ff; letter-spacing: 1px;")
+            layout.addWidget(logo)
+
+        layout.addStretch()
+
+        version = QLabel("v1.0.0")
+        version.setFont(QFont("Segoe UI", 9))
+        version.setStyleSheet("color: #555;")
+        layout.addWidget(version)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        grad = QLinearGradient(0, 0, 0, self.HEIGHT)
+        grad.setColorAt(0, QColor(22, 22, 28))
+        grad.setColorAt(1, QColor(18, 18, 24))
+        painter.fillRect(self.rect(), grad)
+        painter.setPen(QColor(42, 100, 180, 120))
+        painter.drawLine(0, self.HEIGHT - 1, self.width(), self.HEIGHT - 1)
+        super().paintEvent(event)
