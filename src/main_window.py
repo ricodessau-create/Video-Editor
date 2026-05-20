@@ -1,26 +1,23 @@
+"""
+Main application window.
+Wires together all widgets; delegates logic to VideoProcessor.
+"""
 import os
 
 from PyQt6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QSplitter,
-    QToolBar,
-    QFileDialog,
-    QMessageBox,
-    QLabel,
+    QMainWindow, QWidget, QVBoxLayout, QSplitter,
+    QFileDialog, QMessageBox, QLabel,
 )
 from PyQt6.QtCore import Qt
-    from PyQt6.QtGui import QAction, QKeySequence, QIcon
+from PyQt6.QtGui import QAction, QKeySequence
 
+from core.models import TimelineModel, TrackType
+from core.video_processor import VideoProcessor
+from widgets.media_pool_widget import MediaPoolWidget
 from widgets.video_player import VideoPlayerWidget
+from widgets.inspector_widget import InspectorWidget
 from widgets.timeline_widget import TimelineWidget
 from widgets.export_dialog import ExportDialog
-from widgets.media_pool_widget import MediaPoolWidget
-from widgets.inspector_widget import InspectorWidget
-from core.video_processor import VideoProcessor
-from core.timeline_model import TimelineModel, TrackType
 
 
 class MainWindow(QMainWindow):
@@ -29,212 +26,212 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("VectorCut Studio")
         self.setMinimumSize(1280, 720)
         self.resize(1440, 860)
-        self.setWindowIcon(QIcon("assets/icon_256.png"))
-        self.processor = VideoProcessor()
-        self.timeline_model = TimelineModel()
-        self.current_file = None
-        self._setup_ui()
-        self._setup_menu()
-        self._setup_toolbar()
-        self._connect_signals()
+
+        self._processor     = VideoProcessor()
+        self._timeline_model = TimelineModel()
+        self._current_file: str | None = None
+
+        self._build_ui()
+        self._build_menu()
+        self._build_toolbar()
+        self._connect()
+
         self.statusBar().showMessage("Bereit — Medien importieren, um zu beginnen.")
 
-    def _setup_ui(self):
+    # ------------------------------------------------------------------
+    # UI layout
+    # ------------------------------------------------------------------
+    def _build_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        top_split = QSplitter(Qt.Orientation.Horizontal)
-        self.media_pool = MediaPoolWidget()
-        self.media_pool.setMinimumWidth(220)
-        top_split.addWidget(self.media_pool)
-        center_widget = QWidget()
-        center_layout = QVBoxLayout(center_widget)
-        center_layout.setContentsMargins(6, 6, 6, 6)
-        center_layout.setSpacing(6)
-        self.video_player = VideoPlayerWidget()
-        center_layout.addWidget(self.video_player)
-        self.info_label = QLabel("Kein Video geladen.")
-        self.info_label.setWordWrap(True)
-        self.info_label.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.info_label.setStyleSheet("color: #aaa; padding: 4px;")
-        center_layout.addWidget(self.info_label)
-        top_split.addWidget(center_widget)
-        self.inspector = InspectorWidget()
-        self.inspector.setMinimumWidth(240)
-        self.inspector.setMaximumWidth(320)
-        top_split.addWidget(self.inspector)
-        top_split.setSizes([260, 800, 260])
-        splitter.addWidget(top_split)
-        self.timeline = TimelineWidget()
-        self.timeline.set_timeline(self.timeline_model)
-        splitter.addWidget(self.timeline)
-        splitter.setSizes([560, 220])
-        root.addWidget(splitter)
 
-    def _setup_menu(self):
+        v_split = QSplitter(Qt.Orientation.Vertical)
+
+        # Top row: media-pool | player | inspector
+        h_split = QSplitter(Qt.Orientation.Horizontal)
+
+        self._media_pool = MediaPoolWidget()
+        self._media_pool.setMinimumWidth(200)
+        h_split.addWidget(self._media_pool)
+
+        player_wrap = QWidget()
+        pw_layout   = QVBoxLayout(player_wrap)
+        pw_layout.setContentsMargins(6, 6, 6, 6)
+        pw_layout.setSpacing(4)
+        self._player = VideoPlayerWidget()
+        pw_layout.addWidget(self._player)
+        self._info_label = QLabel("Kein Video geladen.")
+        self._info_label.setWordWrap(True)
+        self._info_label.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._info_label.setStyleSheet("color:#aaa; padding:4px;")
+        pw_layout.addWidget(self._info_label)
+        h_split.addWidget(player_wrap)
+
+        self._inspector = InspectorWidget()
+        self._inspector.setMinimumWidth(230)
+        self._inspector.setMaximumWidth(320)
+        h_split.addWidget(self._inspector)
+        h_split.setSizes([240, 820, 260])
+
+        v_split.addWidget(h_split)
+
+        self._timeline = TimelineWidget()
+        self._timeline.set_timeline(self._timeline_model)
+        v_split.addWidget(self._timeline)
+        v_split.setSizes([560, 220])
+
+        root.addWidget(v_split)
+
+    def _build_menu(self):
         bar = self.menuBar()
+
         datei = bar.addMenu("Datei")
-        self._action(datei, "Öffnen …", QKeySequence.StandardKey.Open, self.video_oeffnen)
+        self._act(datei, "Öffnen …",      QKeySequence.StandardKey.Open, self._open)
         datei.addSeparator()
-        self._action(datei, "Exportieren …", "Ctrl+E", self.exportieren)
+        self._act(datei, "Exportieren …", "Ctrl+E",                      self._export)
         datei.addSeparator()
-        self._action(datei, "Beenden", QKeySequence.StandardKey.Quit, self.close)
-        bearbeiten = bar.addMenu("Bearbeiten")
-        self._action(
-            bearbeiten,
-            "Timeline zurücksetzen",
-            "Ctrl+Shift+N",
-            self._reset_timeline,
-        )
+        self._act(datei, "Beenden",        QKeySequence.StandardKey.Quit, self.close)
+
+        edit = bar.addMenu("Bearbeiten")
+        self._act(edit,  "Timeline zurücksetzen", "Ctrl+Shift+N", self._reset_timeline)
+
         hilfe = bar.addMenu("Hilfe")
-        self._action(hilfe, "Über VectorCut Studio", None, self._zeige_ueber)
+        self._act(hilfe, "Über VectorCut Studio", None, self._about)
 
-    def _action(self, menu, name, shortcut, slot):
-        act = QAction(name, self)
+    def _act(self, menu, label: str, shortcut, slot):
+        a = QAction(label, self)
         if shortcut:
-            act.setShortcut(shortcut)
-        act.triggered.connect(slot)
-        menu.addAction(act)
+            a.setShortcut(shortcut)
+        a.triggered.connect(slot)
+        menu.addAction(a)
 
-    def _setup_toolbar(self):
+    def _build_toolbar(self):
         tb = self.addToolBar("Werkzeuge")
         tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        tb.setStyleSheet("QToolBar { spacing: 4px; padding: 2px; }")
-        for label, slot in [
-            ("📂  Öffnen", self.video_oeffnen),
-            ("💾  Exportieren", self.exportieren),
-        ]:
-            act = QAction(label, self)
-            act.triggered.connect(slot)
-            tb.addAction(act)
+        tb.setStyleSheet("QToolBar { spacing:4px; padding:2px; }")
+        for label, slot in [("📂  Öffnen", self._open),
+                             ("💾  Exportieren", self._export)]:
+            a = QAction(label, self)
+            a.triggered.connect(slot)
+            tb.addAction(a)
             tb.addSeparator()
 
-    def _connect_signals(self):
-        self.video_player.position_changed.connect(self.timeline.set_playhead)
-        self.video_player.duration_changed.connect(self._on_duration_changed)
-        self.timeline.seek_requested.connect(self.video_player.seek)
-        self.timeline.clip_selected.connect(self._on_clip_selected)
-        self.media_pool.file_added.connect(self._on_media_added)
-        self.media_pool.file_selected.connect(self._on_media_selected)
+    def _connect(self):
+        self._player.position_changed.connect(self._timeline.set_playhead)
+        self._player.duration_changed.connect(self._on_duration)
+        self._timeline.seek_requested.connect(self._player.seek)
+        self._timeline.clip_selected .connect(self._on_clip_selected)
+        self._media_pool.file_added   .connect(self._on_file_added)
+        self._media_pool.file_selected.connect(self._on_file_selected)
 
-    def _on_duration_changed(self, ms: int):
-        if self.timeline_model.duration_ms == 0:
-            self.timeline_model.duration_ms = ms
-            self.timeline.update()
+    # ------------------------------------------------------------------
+    # Slots
+    # ------------------------------------------------------------------
+    def _on_duration(self, ms: int):
+        if self._timeline_model.duration_ms == 0:
+            self._timeline_model.duration_ms = ms
+            self._timeline.update()
 
     def _on_clip_selected(self, clip_id: int):
-        clip = self.timeline_model.find_clip_by_id(clip_id)
-        self.inspector.set_clip(clip)
+        clip = self._timeline_model.find_clip(clip_id)
+        self._inspector.set_clip(clip)
 
-    def _on_media_added(self, path: str):
-        info = self.processor.get_video_info(path)
-        if info and info.get("duration_seconds"):
-            dur_ms = int(float(info["duration_seconds"]) * 1000)
-        else:
-            dur_ms = 0
-        self.timeline_model.add_clip(
-            source_path=path,
-            track_type=TrackType.VIDEO,
-            track_index=0,
-            start_time_ms=0,
-            duration_ms=dur_ms,
+    def _on_file_added(self, path: str):
+        info   = self._processor.get_info(path)
+        dur_ms = int(float(info["duration_seconds"]) * 1000) if info else 0
+        self._timeline_model.add_clip(
+            source_path=path, track_type=TrackType.VIDEO,
+            track_index=0, start_time_ms=0, duration_ms=dur_ms,
         )
-        self.timeline.set_timeline(self.timeline_model)
-        self.timeline.update()
+        self._timeline.set_timeline(self._timeline_model)
+        self._timeline.update()
 
-    def _on_media_selected(self, path: str):
-        self.current_file = path
-        self.video_player.load_video(path)
-        info = self.processor.get_video_info(path)
+    def _on_file_selected(self, path: str):
+        self._current_file = path
+        self._player.load(path)
+        info = self._processor.get_info(path)
         if info:
-            self.info_label.setText(
+            self._info_label.setText(
                 f"<b>{os.path.basename(path)}</b><br>"
-                f"Dauer: {info.get('duration', '?')}<br>"
-                f"Auflösung: {info.get('width', '?')}×{info.get('height', '?')}<br>"
-                f"Codec: {info.get('codec', '?')}<br>"
-                f"FPS: {info.get('fps', '?')}<br>"
-                f"Format: {info.get('format', '?')}<br>"
-                f"Größe: {info.get('size', '?')}"
+                f"Dauer: {info.get('duration','?')}  |  "
+                f"{info.get('width','?')}×{info.get('height','?')}  |  "
+                f"Codec: {info.get('codec','?')}  |  "
+                f"FPS: {info.get('fps','?')}<br>"
+                f"Format: {info.get('format','?')}  |  "
+                f"Größe: {info.get('size','?')}"
             )
         else:
-            self.info_label.setText(os.path.basename(path))
+            self._info_label.setText(os.path.basename(path))
         self.statusBar().showMessage(f"Geladen: {os.path.basename(path)}")
 
-    def video_oeffnen(self):
+    # ------------------------------------------------------------------
+    # Actions
+    # ------------------------------------------------------------------
+    def _open(self):
         path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Video öffnen",
-            "",
-            "Videodateien (*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm);;Alle Dateien (*)",
+            self, "Video öffnen", "",
+            "Videodateien (*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm)"
+            ";;Alle Dateien (*)"
         )
         if not path:
             return
-        self.media_pool.add_item(path)
-        self._on_media_selected(path)
-        info = self.processor.get_video_info(path)
-        if info and info.get("duration_seconds"):
-            dur_ms = int(float(info["duration_seconds"]) * 1000)
-        else:
-            dur_ms = 0
-        self.timeline_model = TimelineModel()
-        self.timeline_model.add_clip(
-            source_path=path,
-            track_type=TrackType.VIDEO,
-            track_index=0,
-            start_time_ms=0,
-            duration_ms=dur_ms,
+        self._media_pool.add_file(path)
+        self._on_file_selected(path)
+        info   = self._processor.get_info(path)
+        dur_ms = int(float(info["duration_seconds"]) * 1000) if info else 0
+        self._timeline_model = TimelineModel()
+        self._timeline_model.add_clip(
+            source_path=path, track_type=TrackType.VIDEO,
+            track_index=0, start_time_ms=0, duration_ms=dur_ms,
         )
-        self.timeline.set_timeline(self.timeline_model)
-        self.timeline.update()
+        self._timeline.set_timeline(self._timeline_model)
+        self._timeline.update()
 
     def _reset_timeline(self):
-        self.timeline_model = TimelineModel()
-        self.timeline.set_timeline(self.timeline_model)
-        self.inspector.set_clip(None)
-        self.timeline.update()
+        self._timeline_model.reset()
+        self._timeline.set_timeline(self._timeline_model)
+        self._inspector.set_clip(None)
+        self._timeline.update()
         self.statusBar().showMessage("Timeline zurückgesetzt.")
 
-    def exportieren(self):
-        if not self.current_file:
+    def _export(self):
+        if not self._current_file:
             QMessageBox.warning(self, "Kein Video", "Bitte zuerst ein Video laden.")
             return
-        dialog = ExportDialog(self, self.current_file)
-        if not dialog.exec():
+        dlg = ExportDialog(self, self._current_file)
+        if not dlg.exec():
             return
-        cfg = dialog.get_settings()
+        cfg = dlg.get_settings()
         if not cfg["output_path"]:
             QMessageBox.warning(self, "Fehlender Pfad", "Bitte einen Ausgabepfad angeben.")
             return
         self.statusBar().showMessage("Exportiere …")
-        ok = self.processor.export_video(
-            self.current_file,
+        ok = self._processor.export(
+            self._current_file,
             cfg["output_path"],
-            cfg["start_time"],
-            cfg["end_time"],
-            cfg["format"],
-            cfg["quality"],
+            start_time  = cfg["start_time"],
+            end_time    = cfg["end_time"],
+            fmt         = cfg["fmt"],
+            quality     = cfg["quality"],
+            effects     = cfg["effects"],
+            transition  = cfg["transition"],
         )
         if ok:
-            QMessageBox.information(self, "Erfolg", f"Export abgeschlossen:\n{cfg['output_path']}")
-            self.statusBar().showMessage("Export erfolgreich abgeschlossen.")
+            QMessageBox.information(self, "Erfolg",
+                f"Export abgeschlossen:\n{cfg['output_path']}")
+            self.statusBar().showMessage("Export erfolgreich.")
         else:
-            QMessageBox.critical(
-                self,
-                "Fehler",
-                "Export fehlgeschlagen.\nBitte sicherstellen, dass FFmpeg installiert ist.",
-            )
+            QMessageBox.critical(self, "Fehler",
+                "Export fehlgeschlagen.\n"
+                "Bitte sicherstellen, dass FFmpeg installiert ist.")
             self.statusBar().showMessage("Export fehlgeschlagen.")
 
-    def _zeige_ueber(self):
-        QMessageBox.about(
-            self,
-            "Über VectorCut Studio",
-            "<b>VectorCut Studio v2.0.0</b><br><br>"
-            "Video-Editor für Windows.<br>"
-            "Multi-Track-Timeline, Media-Pool, Inspector.<br><br>"
-            "Videoverarbeitung: FFmpeg",
-        )
+    def _about(self):
+        QMessageBox.about(self, "Über VectorCut Studio",
+            "<b>VectorCut Studio v1.0.0</b><br><br>"
+            "Multi-Track Video-Editor für Windows.<br>"
+            "Transitions · Effekte · FFmpeg-Export<br><br>"
+            "Engine: FFmpeg")
