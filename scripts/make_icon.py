@@ -6,7 +6,7 @@ Run once locally or let GitHub Actions do it.
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-SIZES = [16, 32,48, 64, 128, 256]
+SIZES = [16, 32, 48, 64, 128, 256]
 OUT   = os.path.join(os.path.dirname(__file__), "..", "assets", "icon.ico")
 
 
@@ -20,7 +20,7 @@ def make_frame(size: int) -> Image.Image:
                  fill=(30, 40, 60, 255))
 
     # "VC" text — scale font to frame size
-    text     = "VC"
+    text      = "VC"
     font_size = max(6, int(size * 0.42))
     try:
         font = ImageFont.truetype("arial.ttf", font_size)
@@ -29,9 +29,10 @@ def make_frame(size: int) -> Image.Image:
 
     # Centre the text
     bbox = draw.textbbox((0, 0), text, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    x = (size - tw) // 2 - bbox[0]
-    y = (size - th) // 2 - bbox[1]
+    tw   = bbox[2] - bbox[0]
+    th   = bbox[3] - bbox[1]
+    x    = (size - tw) // 2 - bbox[0]
+    y    = (size - th) // 2 - bbox[1]
     draw.text((x, y), text, fill=(42, 130, 218, 255), font=font)
 
     # Thin accent ring
@@ -44,9 +45,13 @@ def make_frame(size: int) -> Image.Image:
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     frames = [make_frame(s) for s in SIZES]
-    frames[0].save(OUT, format="ICO", sizes=[(s, s) for s in SIZES],
-                   append_images=frames[1:])
-    print(f"Icon written → {OUT}")
+    frames[0].save(
+        OUT,
+        format="ICO",
+        sizes=[(s, s) for s in SIZES],
+        append_images=frames[1:],
+    )
+    print(f"Icon written -> {OUT}")
 
 
 if __name__ == "__main__":
