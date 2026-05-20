@@ -2,6 +2,7 @@
 Main application window.
 Wires together all widgets; delegates logic to VideoProcessor.
 """
+import builtins
 import os
 
 from PyQt6.QtWidgets import (
@@ -9,7 +10,7 @@ from PyQt6.QtWidgets import (
     QFileDialog, QMessageBox, QLabel,
 )
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtGui import QAction, QKeySequence, QIcon
 
 from core.models import TimelineModel, TrackType
 from core.video_processor import VideoProcessor
@@ -27,7 +28,11 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1280, 720)
         self.resize(1440, 860)
 
-        self._processor     = VideoProcessor()
+        icon_path = builtins.resource_path("assets/icon.ico")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
+
+        self._processor      = VideoProcessor()
         self._timeline_model = TimelineModel()
         self._current_file: str | None = None
 
@@ -66,7 +71,7 @@ class MainWindow(QMainWindow):
         self._info_label = QLabel("Kein Video geladen.")
         self._info_label.setWordWrap(True)
         self._info_label.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self._info_label.setStyleSheet("color:#aaa; padding:4px;")
+        self._info_label.setStyleSheet("color: #aaa; padding: 4px;")
         pw_layout.addWidget(self._info_label)
         h_split.addWidget(player_wrap)
 
@@ -85,15 +90,18 @@ class MainWindow(QMainWindow):
 
         root.addWidget(v_split)
 
+    # ------------------------------------------------------------------
+    # Menu
+    # ------------------------------------------------------------------
     def _build_menu(self):
         bar = self.menuBar()
 
         datei = bar.addMenu("Datei")
-        self._act(datei, "Öffnen …",      QKeySequence.StandardKey.Open, self._open)
+        self._act(datei, "Öffnen …",           QKeySequence.StandardKey.Open, self._open)
         datei.addSeparator()
-        self._act(datei, "Exportieren …", "Ctrl+E",                      self._export)
+        self._act(datei, "Exportieren …",       "Ctrl+E",                      self._export)
         datei.addSeparator()
-        self._act(datei, "Beenden",        QKeySequence.StandardKey.Quit, self.close)
+        self._act(datei, "Beenden",              QKeySequence.StandardKey.Quit, self.close)
 
         edit = bar.addMenu("Bearbeiten")
         self._act(edit,  "Timeline zurücksetzen", "Ctrl+Shift+N", self._reset_timeline)
@@ -108,17 +116,25 @@ class MainWindow(QMainWindow):
         a.triggered.connect(slot)
         menu.addAction(a)
 
+    # ------------------------------------------------------------------
+    # Toolbar
+    # ------------------------------------------------------------------
     def _build_toolbar(self):
         tb = self.addToolBar("Werkzeuge")
         tb.setMovable(False)
-        tb.setStyleSheet("QToolBar { spacing:4px; padding:2px; }")
-        for label, slot in [("📂  Öffnen", self._open),
-                             ("💾  Exportieren", self._export)]:
+        tb.setStyleSheet("QToolBar { spacing: 4px; padding: 2px; }")
+        for label, slot in [
+            ("📂  Öffnen",      self._open),
+            ("💾  Exportieren", self._export),
+        ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             tb.addAction(a)
             tb.addSeparator()
 
+    # ------------------------------------------------------------------
+    # Signal wiring
+    # ------------------------------------------------------------------
     def _connect(self):
         self._player.position_changed.connect(self._timeline.set_playhead)
         self._player.duration_changed.connect(self._on_duration)
@@ -143,8 +159,11 @@ class MainWindow(QMainWindow):
         info   = self._processor.get_info(path)
         dur_ms = int(float(info["duration_seconds"]) * 1000) if info else 0
         self._timeline_model.add_clip(
-            source_path=path, track_type=TrackType.VIDEO,
-            track_index=0, start_time_ms=0, duration_ms=dur_ms,
+            source_path=path,
+            track_type=TrackType.VIDEO,
+            track_index=0,
+            start_time_ms=0,
+            duration_ms=dur_ms,
         )
         self._timeline.set_timeline(self._timeline_model)
         self._timeline.update()
@@ -156,12 +175,12 @@ class MainWindow(QMainWindow):
         if info:
             self._info_label.setText(
                 f"<b>{os.path.basename(path)}</b><br>"
-                f"Dauer: {info.get('duration','?')}  |  "
-                f"{info.get('width','?')}×{info.get('height','?')}  |  "
-                f"Codec: {info.get('codec','?')}  |  "
-                f"FPS: {info.get('fps','?')}<br>"
-                f"Format: {info.get('format','?')}  |  "
-                f"Größe: {info.get('size','?')}"
+                f"Dauer: {info.get('duration', '?')}  |  "
+                f"{info.get('width', '?')}×{info.get('height', '?')}  |  "
+                f"Codec: {info.get('codec', '?')}  |  "
+                f"FPS: {info.get('fps', '?')}<br>"
+                f"Format: {info.get('format', '?')}  |  "
+                f"Größe: {info.get('size', '?')}"
             )
         else:
             self._info_label.setText(os.path.basename(path))
@@ -184,8 +203,11 @@ class MainWindow(QMainWindow):
         dur_ms = int(float(info["duration_seconds"]) * 1000) if info else 0
         self._timeline_model = TimelineModel()
         self._timeline_model.add_clip(
-            source_path=path, track_type=TrackType.VIDEO,
-            track_index=0, start_time_ms=0, duration_ms=dur_ms,
+            source_path=path,
+            track_type=TrackType.VIDEO,
+            track_index=0,
+            start_time_ms=0,
+            duration_ms=dur_ms,
         )
         self._timeline.set_timeline(self._timeline_model)
         self._timeline.update()
@@ -212,26 +234,32 @@ class MainWindow(QMainWindow):
         ok = self._processor.export(
             self._current_file,
             cfg["output_path"],
-            start_time  = cfg["start_time"],
-            end_time    = cfg["end_time"],
-            fmt         = cfg["fmt"],
-            quality     = cfg["quality"],
-            effects     = cfg["effects"],
-            transition  = cfg["transition"],
+            start_time = cfg["start_time"],
+            end_time   = cfg["end_time"],
+            fmt        = cfg["fmt"],
+            quality    = cfg["quality"],
+            effects    = cfg["effects"],
+            transition = cfg["transition"],
         )
         if ok:
-            QMessageBox.information(self, "Erfolg",
-                f"Export abgeschlossen:\n{cfg['output_path']}")
+            QMessageBox.information(
+                self, "Erfolg",
+                f"Export abgeschlossen:\n{cfg['output_path']}"
+            )
             self.statusBar().showMessage("Export erfolgreich.")
         else:
-            QMessageBox.critical(self, "Fehler",
+            QMessageBox.critical(
+                self, "Fehler",
                 "Export fehlgeschlagen.\n"
-                "Bitte sicherstellen, dass FFmpeg installiert ist.")
+                "Bitte sicherstellen, dass FFmpeg installiert ist."
+            )
             self.statusBar().showMessage("Export fehlgeschlagen.")
 
     def _about(self):
-        QMessageBox.about(self, "Über VectorCut Studio",
+        QMessageBox.about(
+            self, "Über VectorCut Studio",
             "<b>VectorCut Studio v1.0.0</b><br><br>"
             "Multi-Track Video-Editor für Windows.<br>"
             "Transitions · Effekte · FFmpeg-Export<br><br>"
-            "Engine: FFmpeg")
+            "Engine: FFmpeg"
+        )
