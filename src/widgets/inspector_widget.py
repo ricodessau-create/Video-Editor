@@ -12,54 +12,58 @@ _TR_VALUES = [
     TransitionType.DIP_BLACK, TransitionType.DIP_WHITE,
 ]
 
+_PANEL_BG   = "#111118"
+_SECTION_BG = "#18181f"
+_BORDER     = "#252530"
+
 _SECTION_STYLE = (
-    "background: #1e1e28;"
-    "color: #666;"
+    f"background: {_SECTION_BG};"
+    "color: #505068;"
     "font-size: 9px;"
     "font-weight: bold;"
-    "letter-spacing: 1.5px;"
-    "padding: 4px 8px;"
-    "border-top: 1px solid #2a2a38;"
-    "border-bottom: 1px solid #2a2a38;"
+    "letter-spacing: 2px;"
+    "padding: 5px 10px;"
+    f"border-top: 1px solid {_BORDER};"
+    f"border-bottom: 1px solid {_BORDER};"
 )
 
-_SPIN_STYLE = """
-    QDoubleSpinBox {
-        background: #16161e; color: #ccc;
-        border: 1px solid #2a2a3a; border-radius: 3px;
-        padding: 2px 6px; font-size: 12px;
-    }
-    QDoubleSpinBox:focus { border-color: #2a82da; }
-    QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
-        background: #22222e; width: 16px;
-    }
+_SPIN_STYLE = f"""
+    QDoubleSpinBox {{
+        background: #0e0e16; color: #bbb;
+        border: 1px solid {_BORDER}; border-radius: 3px;
+        padding: 3px 6px; font-size: 12px;
+    }}
+    QDoubleSpinBox:focus {{ border-color: #2a82da; color: #fff; }}
+    QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{
+        background: #1a1a24; width: 16px;
+    }}
 """
 
-_COMBO_STYLE = """
-    QComboBox {
-        background: #16161e; color: #ccc;
-        border: 1px solid #2a2a3a; border-radius: 3px;
-        padding: 3px 6px; font-size: 12px;
-    }
-    QComboBox:focus { border-color: #2a82da; }
-    QComboBox::drop-down { border: none; width: 20px; }
-    QComboBox QAbstractItemView {
-        background: #1a1a24; color: #ccc;
+_COMBO_STYLE = f"""
+    QComboBox {{
+        background: #0e0e16; color: #bbb;
+        border: 1px solid {_BORDER}; border-radius: 3px;
+        padding: 3px 8px; font-size: 12px;
+    }}
+    QComboBox:focus {{ border-color: #2a82da; }}
+    QComboBox::drop-down {{ border: none; width: 20px; }}
+    QComboBox QAbstractItemView {{
+        background: #12121a; color: #bbb;
         selection-background-color: #1e3a5f;
-    }
+    }}
 """
 
 
 def _section(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setStyleSheet(_SECTION_STYLE)
-    lbl.setFixedHeight(22)
+    lbl.setFixedHeight(24)
     return lbl
 
 
-def _row_label(text: str) -> QLabel:
+def _row_lbl(text: str) -> QLabel:
     lbl = QLabel(text)
-    lbl.setStyleSheet("color: #666; font-size: 11px;")
+    lbl.setStyleSheet("color: #505068; font-size: 11px;")
     lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     return lbl
 
@@ -78,7 +82,7 @@ class InspectorWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._clip: Clip | None = None
-        self.setStyleSheet("background: #1a1a22;")
+        self.setStyleSheet(f"background: {_PANEL_BG};")
         self._build_ui()
 
     def _build_ui(self):
@@ -87,85 +91,96 @@ class InspectorWidget(QWidget):
         outer.setSpacing(0)
 
         title = QLabel("INSPECTOR")
-        title.setFixedHeight(28)
+        title.setFixedHeight(30)
         title.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
-        title.setContentsMargins(10, 0, 0, 0)
+        title.setContentsMargins(12, 0, 0, 0)
         title.setStyleSheet(
-            "background: #1e1e26; color: #666;"
-            "font-size: 10px; font-weight: bold; letter-spacing: 1.5px;"
-            "border-bottom: 1px solid #2a2a35;"
+            f"background: {_SECTION_BG}; color: #505068;"
+            "font-size: 9px; font-weight: bold; letter-spacing: 2px;"
+            f"border-bottom: 1px solid {_BORDER};"
         )
         outer.addWidget(title)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet("QScrollArea { border: none; background: #1a1a22; }")
+        scroll.setStyleSheet(
+            f"QScrollArea {{ border: none; background: {_PANEL_BG}; }}"
+            "QScrollBar:vertical { background: #0e0e16; width: 6px; }"
+            "QScrollBar::handle:vertical { background: #252535; border-radius: 3px; }"
+        )
 
         content = QWidget()
-        content.setStyleSheet("background: #1a1a22;")
+        content.setStyleSheet(f"background: {_PANEL_BG};")
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
         layout.addWidget(_section("CLIP INFO"))
-        info_form = QFormLayout()
-        info_form.setContentsMargins(10, 6, 10, 6)
-        info_form.setSpacing(5)
-        info_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        info = QFormLayout()
+        info.setContentsMargins(10, 8, 10, 8)
+        info.setSpacing(6)
+        info.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
 
-        def _lbl():
+        def _info_lbl():
             l = QLabel("–")
-            l.setStyleSheet("color: #aaa; font-size: 11px;")
+            l.setStyleSheet("color: #888; font-size: 11px;")
             l.setWordWrap(True)
             return l
 
-        self._lbl_source = _lbl()
-        self._lbl_track  = _lbl()
-        self._lbl_time   = _lbl()
-        info_form.addRow(_row_label("File:"),  self._lbl_source)
-        info_form.addRow(_row_label("Track:"), self._lbl_track)
-        info_form.addRow(_row_label("Time:"),  self._lbl_time)
-        layout.addLayout(info_form)
+        self._lbl_source = _info_lbl()
+        self._lbl_track  = _info_lbl()
+        self._lbl_time   = _info_lbl()
+        info.addRow(_row_lbl("File:"),  self._lbl_source)
+        info.addRow(_row_lbl("Track:"), self._lbl_track)
+        info.addRow(_row_lbl("Time:"),  self._lbl_time)
+        layout.addLayout(info)
 
         layout.addWidget(_section("VIDEO EFFECTS"))
-        fx_form = QFormLayout()
-        fx_form.setContentsMargins(10, 6, 10, 6)
-        fx_form.setSpacing(5)
-        fx_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-
+        fx = QFormLayout()
+        fx.setContentsMargins(10, 8, 10, 8)
+        fx.setSpacing(6)
+        fx.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self._brightness = _spin(-1.0, 1.0, 0.05, 0.0)
         self._contrast   = _spin( 0.0, 3.0, 0.05, 1.0)
         self._saturation = _spin( 0.0, 3.0, 0.05, 1.0)
         self._gamma      = _spin( 0.1, 4.0, 0.05, 1.0)
         self._opacity    = _spin( 0.0, 1.0, 0.05, 1.0)
-
-        fx_form.addRow(_row_label("Brightness:"), self._brightness)
-        fx_form.addRow(_row_label("Contrast:"),   self._contrast)
-        fx_form.addRow(_row_label("Saturation:"), self._saturation)
-        fx_form.addRow(_row_label("Gamma:"),      self._gamma)
-        fx_form.addRow(_row_label("Opacity:"),    self._opacity)
-        layout.addLayout(fx_form)
+        fx.addRow(_row_lbl("Brightness:"), self._brightness)
+        fx.addRow(_row_lbl("Contrast:"),   self._contrast)
+        fx.addRow(_row_lbl("Saturation:"), self._saturation)
+        fx.addRow(_row_lbl("Gamma:"),      self._gamma)
+        fx.addRow(_row_lbl("Opacity:"),    self._opacity)
+        layout.addLayout(fx)
 
         layout.addWidget(_section("SPEED / RETIME"))
-        sp_form = QFormLayout()
-        sp_form.setContentsMargins(10, 6, 10, 6)
-        sp_form.setSpacing(5)
-        sp_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        sp = QFormLayout()
+        sp.setContentsMargins(10, 8, 10, 8)
+        sp.setSpacing(6)
+        sp.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self._speed = _spin(0.1, 4.0, 0.1, 1.0)
-        sp_form.addRow(_row_label("Speed:"), self._speed)
-        layout.addLayout(sp_form)
+        sp.addRow(_row_lbl("Speed:"), self._speed)
+        layout.addLayout(sp)
+
+        layout.addWidget(_section("AUDIO"))
+        au = QFormLayout()
+        au.setContentsMargins(10, 8, 10, 8)
+        au.setSpacing(6)
+        au.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        self._audio_gain = _spin(0.0, 4.0, 0.05, 1.0)
+        au.addRow(_row_lbl("Gain:"), self._audio_gain)
+        layout.addLayout(au)
 
         layout.addWidget(_section("TRANSITION"))
-        tr_form = QFormLayout()
-        tr_form.setContentsMargins(10, 6, 10, 6)
-        tr_form.setSpacing(5)
-        tr_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        tr = QFormLayout()
+        tr.setContentsMargins(10, 8, 10, 8)
+        tr.setSpacing(6)
+        tr.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self._transition = QComboBox()
         self._transition.addItems(_TR_LABELS)
         self._transition.setStyleSheet(_COMBO_STYLE)
-        tr_form.addRow(_row_label("Type:"), self._transition)
-        layout.addLayout(tr_form)
+        tr.addRow(_row_lbl("Type:"), self._transition)
+        layout.addLayout(tr)
 
         layout.addStretch()
         scroll.setWidget(content)
@@ -177,6 +192,7 @@ class InspectorWidget(QWidget):
         self._gamma     .valueChanged.connect(lambda v: self._fx("gamma",      v))
         self._speed     .valueChanged.connect(lambda v: self._fx("speed",      v))
         self._opacity   .valueChanged.connect(lambda v: self._ca("opacity",    v))
+        self._audio_gain.valueChanged.connect(lambda v: self._fx("audio_gain", v))
         self._transition.currentIndexChanged.connect(self._on_transition)
 
     def set_clip(self, clip: Clip | None):
@@ -189,13 +205,14 @@ class InspectorWidget(QWidget):
             self._lbl_source.setText("–")
             self._lbl_track .setText("–")
             self._lbl_time  .setText("–")
-            self._set_spin(self._brightness, 0.0)
-            self._set_spin(self._contrast,   1.0)
-            self._set_spin(self._saturation, 1.0)
-            self._set_spin(self._gamma,      1.0)
-            self._set_spin(self._speed,      1.0)
-            self._set_spin(self._opacity,    1.0)
-            self._set_combo(self._transition, 0)
+            for spin, val in [
+                (self._brightness, 0.0), (self._contrast, 1.0),
+                (self._saturation, 1.0), (self._gamma,    1.0),
+                (self._speed,      1.0), (self._opacity,  1.0),
+                (self._audio_gain, 1.0),
+            ]:
+                self._ss(spin, val)
+            self._sc(self._transition, 0)
             return
 
         kind = "V" if c.track_type.name == "VIDEO" else "A"
@@ -205,14 +222,15 @@ class InspectorWidget(QWidget):
             f"{c.start_time_ms/1000:.2f}s  +  {c.duration_ms/1000:.2f}s"
         )
         fx = c.effects
-        self._set_spin(self._brightness, fx.brightness)
-        self._set_spin(self._contrast,   fx.contrast)
-        self._set_spin(self._saturation, fx.saturation)
-        self._set_spin(self._gamma,      fx.gamma)
-        self._set_spin(self._speed,      fx.speed)
-        self._set_spin(self._opacity,    c.opacity)
+        self._ss(self._brightness, fx.brightness)
+        self._ss(self._contrast,   fx.contrast)
+        self._ss(self._saturation, fx.saturation)
+        self._ss(self._gamma,      fx.gamma)
+        self._ss(self._speed,      fx.speed)
+        self._ss(self._opacity,    c.opacity)
+        self._ss(self._audio_gain, fx.audio_gain)
         idx = _TR_VALUES.index(c.transition) if c.transition in _TR_VALUES else 0
-        self._set_combo(self._transition, idx)
+        self._sc(self._transition, idx)
 
     def _fx(self, attr: str, value: float):
         if self._clip:
@@ -227,13 +245,13 @@ class InspectorWidget(QWidget):
             self._clip.transition = _TR_VALUES[idx]
 
     @staticmethod
-    def _set_spin(spin: QDoubleSpinBox, value: float):
+    def _ss(spin: QDoubleSpinBox, value: float):
         spin.blockSignals(True)
         spin.setValue(value)
         spin.blockSignals(False)
 
     @staticmethod
-    def _set_combo(combo: QComboBox, idx: int):
+    def _sc(combo: QComboBox, idx: int):
         combo.blockSignals(True)
         combo.setCurrentIndex(idx)
         combo.blockSignals(False)
