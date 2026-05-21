@@ -18,34 +18,34 @@ from widgets.timeline_widget import TimelineWidget
 from widgets.export_dialog import ExportDialog
 
 _APP_STYLE = """
-    QMainWindow { background: #13131a; }
+    QMainWindow { background: #0f0f16; }
     QMenuBar {
-        background: #16161e; color: #aaa;
-        border-bottom: 1px solid #22222c; font-size: 12px;
+        background: #13131c; color: #909090;
+        border-bottom: 1px solid #1e1e2a; font-size: 12px;
     }
-    QMenuBar::item:selected { background: #1e3a5f; color: #fff; }
+    QMenuBar::item:selected { background: #1a3258; color: #fff; }
     QMenu {
-        background: #1a1a24; color: #ccc;
-        border: 1px solid #2a2a38; font-size: 12px;
+        background: #15151e; color: #c0c0c0;
+        border: 1px solid #252530; font-size: 12px;
     }
-    QMenu::item:selected { background: #1e3a5f; color: #fff; }
-    QMenu::separator { background: #2a2a38; height: 1px; margin: 2px 0; }
+    QMenu::item:selected { background: #1a3258; color: #fff; }
+    QMenu::separator { background: #252530; height: 1px; margin: 3px 0; }
     QToolBar {
-        background: #16161e; border-bottom: 1px solid #22222c;
-        spacing: 4px; padding: 3px 8px;
+        background: #13131c; border-bottom: 1px solid #1e1e2a;
+        spacing: 2px; padding: 3px 10px;
     }
     QToolButton {
-        background: transparent; color: #aaa; border: none;
-        border-radius: 3px; padding: 4px 10px; font-size: 12px;
+        background: transparent; color: #808090; border: none;
+        border-radius: 3px; padding: 5px 12px; font-size: 12px;
     }
-    QToolButton:hover { background: #1e3a5f; color: #fff; }
+    QToolButton:hover { background: #1a3258; color: #ccc; }
     QStatusBar {
-        background: #0e0e14; color: #555; font-size: 11px;
-        border-top: 1px solid #1e1e28;
+        background: #0a0a10; color: #40405a; font-size: 11px;
+        border-top: 1px solid #18181f;
     }
-    QSplitter::handle { background: #22222c; }
-    QSplitter::handle:horizontal { width: 2px; }
-    QSplitter::handle:vertical   { height: 2px; }
+    QSplitter::handle { background: #18181f; }
+    QSplitter::handle:horizontal { width: 1px; }
+    QSplitter::handle:vertical   { height: 1px; }
 """
 
 
@@ -71,7 +71,11 @@ class MainWindow(QMainWindow):
         self._connect()
 
         self.statusBar().showMessage(
-            "Ready — Import media to begin  |  VectorCut Studio v1.0.0"
+            "Ready — Import media to begin   |   "
+            "Drag clips to move   |   "
+            "Drag edges to trim   |   "
+            "S = Split at playhead   |   "
+            "Right-click clip for options"
         )
 
     def _build_ui(self):
@@ -90,29 +94,29 @@ class MainWindow(QMainWindow):
         main_split.addWidget(self._media_pool)
 
         centre = QWidget()
-        centre.setStyleSheet("background: #111118;")
+        centre.setStyleSheet("background: #0c0c12;")
         centre_layout = QVBoxLayout(centre)
         centre_layout.setContentsMargins(0, 0, 0, 0)
         centre_layout.setSpacing(0)
         self._player = VideoPlayerWidget()
         centre_layout.addWidget(self._player)
         self._info_label = QLabel("No media loaded")
-        self._info_label.setFixedHeight(22)
+        self._info_label.setFixedHeight(20)
         self._info_label.setContentsMargins(10, 0, 10, 0)
         self._info_label.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         self._info_label.setStyleSheet(
-            "background: #0e0e14; color: #555; font-size: 11px;"
-            "border-top: 1px solid #1e1e28;"
+            "background: #0a0a10; color: #40405a; font-size: 11px;"
+            "border-top: 1px solid #18181f;"
         )
         centre_layout.addWidget(self._info_label)
         main_split.addWidget(centre)
 
         self._inspector = InspectorWidget()
         self._inspector.setMinimumWidth(220)
-        self._inspector.setMaximumWidth(300)
+        self._inspector.setMaximumWidth(290)
         main_split.addWidget(self._inspector)
 
-        main_split.setSizes([220, 1000, 260])
+        main_split.setSizes([220, 1060, 250])
         main_split.setStretchFactor(1, 1)
 
         v_split = QSplitter(Qt.Orientation.Vertical)
@@ -120,33 +124,34 @@ class MainWindow(QMainWindow):
         v_split.addWidget(main_split)
 
         timeline_wrap = QWidget()
-        timeline_wrap.setStyleSheet("background: #13131a;")
+        timeline_wrap.setStyleSheet("background: #0f0f16;")
         tw_layout = QVBoxLayout(timeline_wrap)
         tw_layout.setContentsMargins(0, 0, 0, 0)
         tw_layout.setSpacing(0)
 
         tl_header = QWidget()
-        tl_header.setFixedHeight(26)
+        tl_header.setFixedHeight(24)
         tl_header.setStyleSheet(
-            "background: #16161e; border-top: 1px solid #22222c;"
-            "border-bottom: 1px solid #22222c;"
+            "background: #13131c; border-top: 1px solid #1e1e2a;"
+            "border-bottom: 1px solid #1e1e2a;"
         )
         tl_h_layout = QHBoxLayout(tl_header)
-        tl_h_layout.setContentsMargins(10, 0, 10, 0)
-        tl_label = QLabel("TIMELINE")
-        tl_label.setStyleSheet(
-            "color: #555; font-size: 10px; font-weight: bold; letter-spacing: 1.5px;"
+        tl_h_layout.setContentsMargins(12, 0, 12, 0)
+        tl_lbl = QLabel("TIMELINE")
+        tl_lbl.setStyleSheet(
+            "color: #40405a; font-size: 9px; font-weight: bold; letter-spacing: 2px;"
         )
-        tl_h_layout.addWidget(tl_label)
+        tl_h_layout.addWidget(tl_lbl)
         tl_h_layout.addStretch()
         tw_layout.addWidget(tl_header)
 
         self._timeline = TimelineWidget()
         self._timeline.set_timeline(self._timeline_model)
+        self._timeline.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         tw_layout.addWidget(self._timeline)
 
         v_split.addWidget(timeline_wrap)
-        v_split.setSizes([580, 240])
+        v_split.setSizes([580, 260])
         v_split.setStretchFactor(0, 1)
 
         root.addWidget(v_split)
@@ -154,21 +159,18 @@ class MainWindow(QMainWindow):
     def _build_menu(self):
         bar = self.menuBar()
 
-        file_menu = bar.addMenu("File")
-        self._act(file_menu, "Open...",
-                  QKeySequence.StandardKey.Open, self._open)
-        file_menu.addSeparator()
-        self._act(file_menu, "Export / Render...", "Ctrl+E", self._export)
-        file_menu.addSeparator()
-        self._act(file_menu, "Quit",
-                  QKeySequence.StandardKey.Quit, self.close)
+        fm = bar.addMenu("File")
+        self._act(fm, "Open...",            QKeySequence.StandardKey.Open, self._open)
+        fm.addSeparator()
+        self._act(fm, "Export / Render...", "Ctrl+E", self._export)
+        fm.addSeparator()
+        self._act(fm, "Quit",               QKeySequence.StandardKey.Quit, self.close)
 
-        edit_menu = bar.addMenu("Edit")
-        self._act(edit_menu, "Reset Timeline", "Ctrl+Shift+N",
-                  self._reset_timeline)
+        em = bar.addMenu("Edit")
+        self._act(em, "Reset Timeline",     "Ctrl+Shift+N", self._reset_timeline)
 
-        help_menu = bar.addMenu("Help")
-        self._act(help_menu, "About VectorCut Studio", None, self._about)
+        hm = bar.addMenu("Help")
+        self._act(hm, "About VectorCut Studio", None, self._about)
 
     def _act(self, menu, label: str, shortcut, slot):
         a = QAction(label, self)
@@ -180,10 +182,7 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self):
         tb = self.addToolBar("Tools")
         tb.setMovable(False)
-        for label, slot in [
-            ("Open",   self._open),
-            ("Export", self._export),
-        ]:
+        for label, slot in [("Open", self._open), ("Export", self._export)]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             tb.addAction(a)
@@ -194,6 +193,7 @@ class MainWindow(QMainWindow):
         self._player.duration_changed.connect(self._on_duration)
         self._timeline.seek_requested.connect(self._player.seek)
         self._timeline.clip_selected .connect(self._on_clip_selected)
+        self._timeline.clip_moved    .connect(self._timeline.update)
         self._media_pool.file_added   .connect(self._on_file_added)
         self._media_pool.file_selected.connect(self._on_file_selected)
 
@@ -275,12 +275,16 @@ class MainWindow(QMainWindow):
         ok = self._processor.export(
             self._current_file,
             cfg["output_path"],
-            start_time = cfg["start_time"],
-            end_time   = cfg["end_time"],
-            fmt        = cfg["fmt"],
-            quality    = cfg["quality"],
-            effects    = cfg["effects"],
-            transition = cfg["transition"],
+            start_time   = cfg["start_time"],
+            end_time     = cfg["end_time"],
+            fmt          = cfg["fmt"],
+            quality      = cfg["quality"],
+            effects      = cfg["effects"],
+            transition   = cfg["transition"],
+            fps          = cfg["fps"],
+            width        = cfg["width"],
+            height       = cfg["height"],
+            bitrate_kbps = cfg["bitrate_kbps"],
         )
         if ok:
             QMessageBox.information(self, "Done",
