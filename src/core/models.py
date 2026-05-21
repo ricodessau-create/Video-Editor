@@ -1,9 +1,6 @@
-"""
-Central data model.
-All clip properties live here — nothing is scattered across UI or processor.
-"""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import List, Optional
@@ -14,26 +11,21 @@ class TrackType(Enum):
     AUDIO = auto()
 
 
-# ---------------------------------------------------------------------------
-# Clip-level effect settings — owned by the Clip, read by VideoProcessor
-# ---------------------------------------------------------------------------
 @dataclass
 class ClipEffects:
-    brightness: float = 0.0    # -1.0 … 1.0
-    contrast:   float = 1.0    # 0.0 … 3.0
-    saturation: float = 1.0    # 0.0 … 3.0
-    gamma:      float = 1.0    # 0.1 … 4.0
-    speed:      float = 1.0    # 0.1 … 4.0
+    brightness: float = 0.0
+    contrast:   float = 1.0
+    saturation: float = 1.0
+    gamma:      float = 1.0
+    speed:      float = 1.0
+    audio_gain: float = 1.0
 
 
-# ---------------------------------------------------------------------------
-# Transition attached to the *start* of a clip
-# ---------------------------------------------------------------------------
 class TransitionType(Enum):
-    NONE       = "none"
-    CROSSFADE  = "crossfade"
-    DIP_BLACK  = "dip_black"
-    DIP_WHITE  = "dip_white"
+    NONE      = "none"
+    CROSSFADE = "crossfade"
+    DIP_BLACK = "dip_black"
+    DIP_WHITE = "dip_white"
 
 
 @dataclass
@@ -57,9 +49,6 @@ class Clip:
         return os.path.basename(self.source_path)
 
 
-import os  # noqa: E402 (after dataclass so filename property works)
-
-
 @dataclass
 class Track:
     index:      int
@@ -70,12 +59,11 @@ class Track:
 
 @dataclass
 class TimelineModel:
-    video_tracks:  List[Track] = field(default_factory=list)
-    audio_tracks:  List[Track] = field(default_factory=list)
-    next_clip_id:  int         = 1
-    duration_ms:   int         = 0
+    video_tracks: List[Track] = field(default_factory=list)
+    audio_tracks: List[Track] = field(default_factory=list)
+    next_clip_id: int         = 1
+    duration_ms:  int         = 0
 
-    # ------------------------------------------------------------------
     def _all_tracks(self) -> List[Track]:
         return self.video_tracks + self.audio_tracks
 
@@ -111,6 +99,11 @@ class TimelineModel:
         self._recalc_duration()
         return clip
 
+    def remove_clip(self, clip_id: int):
+        for t in self._all_tracks():
+            t.clips = [c for c in t.clips if c.id != clip_id]
+        self._recalc_duration()
+
     def find_clip(self, clip_id: int) -> Optional[Clip]:
         for t in self._all_tracks():
             for c in t.clips:
@@ -122,7 +115,7 @@ class TimelineModel:
         self.video_tracks.clear()
         self.audio_tracks.clear()
         self.next_clip_id = 1
-        self.duration_ms = 0
+        self.duration_ms  = 0
 
     def _recalc_duration(self):
         self.duration_ms = max(
