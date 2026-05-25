@@ -1,46 +1,100 @@
-name: VectorCut Studio Build
+name: 🏗️ Video Editor Pro — Windows Build
 
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    tags:     [ "v*.*.*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build-windows:
+  build:
+    name: Windows Build (.exe)
     runs-on: windows-latest
 
     steps:
-      - name: Checkout
+      - name: 📥 Code auschecken
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: 🐍 Python 3.11 einrichten
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
+          cache: pip
 
-      - name: Install dependencies
+      - name: 📦 Python-Pakete installieren
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pyinstaller pillow
+          pip install pyinstaller
 
-      - name: Generate icon
-        run: python scripts/make_icon.py
+      - name: 🎬 FFmpeg herunterladen
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          Write-Host "Lade FFmpeg herunter ..."
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -TimeoutSec 180
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_tmp -Force
+          $bin = (Get-ChildItem ffmpeg_tmp -Directory | Select-Object -First 1).FullName + "\bin"
+          New-Item -ItemType Directory -Force -Path ffmpeg | Out-Null
+          Copy-Item "$bin\ffmpeg.exe"  -Destination "ffmpeg\"
+          Copy-Item "$bin\ffprobe.exe" -Destination "ffmpeg\"
+          Write-Host "FFmpeg bereit: $(Get-ChildItem ffmpeg)"
 
-      - name: Build EXE
-        run: >
-          pyinstaller
-          --noconfirm
-          --onefile
-          --windowed
-          --name "VectorCutStudio"
-          --icon=assets/icon.ico
-          --add-data "assets;assets"
-          src/main.py
+      - name: 🔨 App mit PyInstaller bauen
+        shell: pwsh
+        run: |
+          pyinstaller `
+            --name "VideoEditorPro" `
+            --windowed `
+            --onedir `
+            --add-data "ffmpeg;ffmpeg" `
+            --hidden-import "PyQt6.QtMultimedia" `
+            --hidden-import "PyQt6.QtMultimediaWidgets" `
+            --hidden-import "PyQt6.QtOpenGL" `
+            --hidden-import "PyQt6.QtOpenGLWidgets" `
+            --hidden-import "PyQt6.QtSvg" `
+            --collect-all "PyQt6" `
+            src/main.py
+          Write-Host "Build fertig: $(Get-ChildItem dist/VideoEditorPro | Measure-Object).Count Dateien"
 
-      - name: Upload EXE
+      - name: 🗜️ ZIP erstellen
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist\VideoEditorPro\*" -DestinationPath "VideoEditorPro-Windows.zip"
+          $size = [math]::Round((Get-Item VideoEditorPro-Windows.zip).length/1MB, 1)
+          Write-Host "ZIP: $size MB"
+
+      - name: 📤 Artefakt hochladen
         uses: actions/upload-artifact@v4
         with:
-          name: VectorCutStudio-Windows
-          path: dist/VectorCutStudio.exe
+          name: VideoEditorPro-Windows
+          path: VideoEditorPro-Windows.zip
+          retention-days: 60
+
+      - name: 🚀 GitHub Release (nur bei Tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Video Editor Pro ${{ github.ref_name }}"
+          body: |
+            ## 🎬 Video Editor Pro ${{ github.ref_name }}
+            
+            ### Features dieser Version
+            - Multi-Track Timeline (3× Video, 2× Audio)
+            - 8 Effekt-Tabs: Bild, Farbe, Filter, Transform, Speed, Audio, Text, Wasserzeichen
+            - Hardware-Beschleunigung (NVIDIA, Intel, AMD)
+            - Professioneller Export (MP4/MKV/WebM/GIF/Audio)
+            - Undo/Redo, Projektdateien, Marker
+            - J/K/L Tastenkürzel, In/Out-Punkte
+            
+            ### Installation
+            1. **VideoEditorPro-Windows.zip** herunterladen
+            2. ZIP entpacken
+            3. `VideoEditorPro.exe` starten
+            
+            > FFmpeg ist bereits enthalten — keine weitere Installation nötig.
+          files: VideoEditorPro-Windows.zip
+          draft: false
