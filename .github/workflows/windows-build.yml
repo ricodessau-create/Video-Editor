@@ -49,6 +49,7 @@ jobs:
           pyinstaller `
             --name "VideoEditorPro" `
             --windowed `
+            --icon "assets/icon.ico" `
             --onedir `
             --add-data "ffmpeg;ffmpeg" `
             --hidden-import "PyQt6.QtMultimedia" `
